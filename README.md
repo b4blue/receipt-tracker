@@ -1,8 +1,14 @@
 # Receipt Tracker
 
+[![CI and deploy](https://github.com/b4blue/receipt-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/b4blue/receipt-tracker/actions/workflows/ci.yml)
+
 Snap a receipt with your phone, and Azure AI reads it: merchant, date, total, line items and category.
 Personal data in the receipt text is redacted before anything is stored. It runs as an installable PWA
 (on an iPhone: **Share → Add to Home Screen**) and sits entirely on **Azure free tiers**.
+
+Built as a hands-on portfolio for the Azure AI Engineer (AI-102) path: eight Azure AI services, each used for
+what it's best at, with every AI call measured and every design choice written down in
+[`docs/adr/`](docs/adr/).
 
 ```mermaid
 flowchart LR
@@ -37,6 +43,10 @@ flowchart LR
 5. **Translator** turns every item name into English and **Azure OpenAI** puts each item into a product
    category (see below). If either fails, the receipt is still saved; `npm run enrich` fills the gaps later.
 6. The structured result goes into **Cosmos DB**, partitioned by user, and the app asks you to confirm it.
+7. Each line item is embedded (`text-embedding-3-small`) and indexed in **AI Search** (hybrid keyword + vector), so
+   the assistant can find items by meaning, in English or in the receipt's language.
+
+Every AI call in these steps is timed and priced in Application Insights (see Monitoring below).
 
 ## Serbian fiscal receipts (QR code)
 
@@ -228,13 +238,20 @@ the PWA scripts and a Bicep build. Pushes to `main` then deploy, using the same 
 There is **no Azure secret in GitHub**. The deploy job signs in with OpenID Connect: GitHub issues a
 short-lived token for this repository's `production` environment, and Microsoft Entra ID trusts it
 through a federated credential on an app registration that is Contributor on the Static Web App only.
-The SWA deployment token is fetched at run time and masked. One-time setup, after pushing the repo:
+The SWA deployment token is fetched at run time and masked.
 
-```bash
-sh scripts/setup-github-oidc.sh <owner>/<repo>
-```
+One-time setup for your own copy, after creating the GitHub repository:
 
-then add the five repository variables it prints and a `production` environment.
+1. `sh scripts/setup-github-oidc.sh <owner>/<repo>` creates the app registration, its role on the Static
+   Web App and the federated credentials. GitHub sends the token's subject either by name
+   (`repo:owner/repo:environment:production`) or, for newer repositories, with immutable IDs
+   (`repo:owner@123/repo@456:environment:production`); the script registers both, so either works.
+2. In the repository settings, add the five **repository variables** it prints (`AZURE_CLIENT_ID`,
+   `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `STATIC_WEB_APP_NAME`) and an
+   **environment** named `production`. Add yourself as a required reviewer there if deploys should wait for approval.
+3. Push to `main`. Pull requests run the tests only; they never deploy.
+
+If the sign-in step fails with `AADSTS700213`, the subject in the error message is the one to register.
 
 ## Responsible AI
 
@@ -273,7 +290,7 @@ Limits: one F0 per AI service, one free AI Search service and one free-tier Cosm
 
 ## Deploy
 
-Prerequisites: Azure CLI, Azure Developer CLI (`azd`) and Node 20+.
+Prerequisites: Azure CLI, Azure Developer CLI (`azd`) and Node 22.
 
 ```bash
 npm install                      # SWA CLI + Functions Core Tools (project-local)
@@ -286,7 +303,11 @@ azd up
 ```
 
 `azd up` provisions `infra/` with Bicep, then `scripts/deploy.sh` deploys the PWA and API.
-For code-only updates, run `npm run deploy`. After changing `ALLOWED_USERS`, run `azd provision`.
+
+After that, **a push to `main` deploys** the code through GitHub Actions (set up once, see CI/CD above).
+`npm run deploy` still deploys your working tree straight from your machine, for quick tries.
+Infrastructure changes (`infra/`, or `ALLOWED_USERS`) need `azd provision`; the workflow only checks
+that the Bicep builds.
 
 ### On the iPhone
 

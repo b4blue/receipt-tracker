@@ -20,17 +20,25 @@ fi
 az ad sp show --id "$CLIENT_ID" >/dev/null 2>&1 || az ad sp create --id "$CLIENT_ID" >/dev/null
 
 # Trust GitHub's OIDC tokens for jobs in the repository's `production` environment only.
-cat > /tmp/receipt-tracker-fic.json <<JSON
+# GitHub sends the subject either by name (repo:owner/repo:...) or, for newer repositories, with
+# immutable IDs (repo:owner@<id>/repo@<id>:...), so both forms are registered.
+IDS=$(node -e 'fetch("https://api.github.com/repos/'"$REPO"'",{headers:{"User-Agent":"setup-github-oidc"}})
+  .then(r=>r.json()).then(j=>console.log(j.owner.login+"@"+j.owner.id+"/"+j.name+"@"+j.id))')
+add_credential() {
+  cat > /tmp/receipt-tracker-fic.json <<JSON
 {
-  "name": "github-production",
+  "name": "$1",
   "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:${REPO}:environment:production",
+  "subject": "repo:$2:environment:production",
   "audiences": ["api://AzureADTokenExchange"]
 }
 JSON
-az ad app federated-credential create --id "$CLIENT_ID" --parameters /tmp/receipt-tracker-fic.json >/dev/null 2>&1 \
-  || echo "(federated credential already exists)"
-rm -f /tmp/receipt-tracker-fic.json
+  az ad app federated-credential create --id "$CLIENT_ID" --parameters /tmp/receipt-tracker-fic.json >/dev/null 2>&1 \
+    || echo "(federated credential $1 already exists)"
+  rm -f /tmp/receipt-tracker-fic.json
+}
+add_credential github-production "$REPO"
+add_credential github-production-ids "$IDS"
 
 SWA_ID=$(az staticwebapp show --name "$STATIC_WEB_APP_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --query id -o tsv)
 az role assignment create --assignee "$CLIENT_ID" --role Contributor --scope "$SWA_ID" >/dev/null 2>&1 \

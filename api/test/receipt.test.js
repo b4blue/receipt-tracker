@@ -86,3 +86,8 @@ test('only allowed users get through', () => {
   process.env.ALLOWED_USERS = '';
   assert.equal(requireUser(requestWith({ userId: 'y', userDetails: 'alice' })).response.status, 403);
 });
+
+test('PATCH accepts the Pets category and still rejects unknown ones', () => {
+  assert.deepEqual(validatePatch({ category: 'Pets' }), { changes: { category: 'Pets' } });
+  assert.ok(validatePatch({ category: 'Llamas' }).error);
+});

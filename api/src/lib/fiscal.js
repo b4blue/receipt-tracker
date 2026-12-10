@@ -342,6 +342,9 @@ const stems = (alts) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts})`, 'iu');
 
 // Checked in order against "<company> <location>"; the first match wins.
 const CATEGORY_RULES = [
+  // Before Health: a "veterinarska apoteka" (vet pharmacy) is a pet store. Not a bare "pet": it means "five".
+  ['Pets', stems('veterin|ветерин|ljubimc|љубимц')],
+  ['Pets', words('pet ?shop|pet ?spot|pet ?cent(?:a|e)r|zoo ?shop|zoo ?centar|зоо ?шоп|зоо ?центар|петшоп')],
   // АУ = apotekarska ustanova (pharmacy), ЗУ = zdravstvena ustanova (health institution).
   ['Health', /^\s*(?:АУ|AU|ЗУ|ZU|ЗУА|ZUA)(?![\p{L}\p{N}])/iu],
   ['Health', stems('apotek|апотек|pharm|фарм|drogerie|дрогерие')],

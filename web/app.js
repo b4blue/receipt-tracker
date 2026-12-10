@@ -5,7 +5,7 @@ const $ = (selector) => document.querySelector(selector);
 
 const CATEGORIES = [
   'Shopping & meals', 'Groceries', 'Card slip', 'Fuel', 'Parking',
-  'Hotel', 'Transport', 'Health', 'Home', 'Work', 'Other',
+  'Hotel', 'Transport', 'Health', 'Pets', 'Home', 'Work', 'Other',
 ];
 const MAX_EDGE = 2000; // px; plenty for OCR and keeps uploads well under the 4 MB limit
 

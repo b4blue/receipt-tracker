@@ -2,7 +2,7 @@
 
 const { CATEGORIES } = require('./documentIntelligence');
 
-const ALLOWED_CATEGORIES = new Set([...Object.values(CATEGORIES), 'Other', 'Groceries', 'Transport', 'Health', 'Home', 'Work']);
+const ALLOWED_CATEGORIES = new Set([...Object.values(CATEGORIES), 'Other', 'Groceries', 'Transport', 'Health', 'Pets', 'Home', 'Work']);
 
 /** Validates a PATCH body. Returns { changes } with only the fields that were sent, or { error }. */
 function validatePatch(body) {

@@ -265,9 +265,13 @@ test('guesses categories from store names, Latin and Cyrillic', () => {
     [{ companyName: 'NIS a.d. Novi Sad', locationName: 'BS Niš 4' }, 'Fuel'],
     [{ companyName: 'НИС А.Д. НОВИ САД', locationName: 'БС Београд' }, 'Fuel'],
     [{ companyName: 'Garaža doo', locationName: 'Parking Centar' }, 'Parking'],
+    [{ companyName: 'PET SPOT DOO', locationName: 'PET SPOT VETERINARSKA APOTEKA D.O.O BEOGRAD' }, 'Pets'],
+    [{ companyName: 'ВЕТЕРИНАРСКА АМБУЛАНТА ЛАЈКА', locationName: 'Нови Београд' }, 'Pets'],
+    [{ companyName: 'Zoo Shop Mačak doo', locationName: 'ogranak 2' }, 'Pets'],
     // Must not match: a city called Nis, "eko" inside a word, "dis" inside a word.
     [{ companyName: 'Ekonomik doo', locationName: 'ogranak Nis 1' }, 'Shopping & meals'],
     [{ companyName: 'Disko klub', locationName: 'Radnja 2' }, 'Shopping & meals'],
+    [{ companyName: 'Pet brata doo', locationName: 'Radnja 5' }, 'Shopping & meals'], // "pet" = five
   ];
   for (const [store, expected] of cases) assert.equal(guessCategory(store), expected, JSON.stringify(store));
 });

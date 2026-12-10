@@ -2,7 +2,7 @@
 // Network-first for the app files so a new deploy shows up immediately when online.
 // Never touches /api or /.auth: receipts and sign-in always go to the network.
 
-const CACHE = 'receipts-shell-v8';
+const CACHE = 'receipts-shell-v9';
 const SHELL = [
   '/',
   '/index.html',

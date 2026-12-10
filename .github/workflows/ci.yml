@@ -1,0 +1,88 @@
+# Tests every push and pull request; deploys main to the Static Web App when the tests pass.
+#
+# No Azure secret is stored in GitHub. The deploy job signs in with OpenID Connect: GitHub issues
+# a short-lived token for this repository and branch, Microsoft Entra ID trusts it through a
+# federated credential, and the app registration behind it may only touch the Static Web App
+# (see scripts/setup-github-oidc.sh). The SWA deployment token is fetched at run time.
+#
+# Repository variables to set (Settings > Secrets and variables > Actions > Variables):
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP, STATIC_WEB_APP_NAME
+
+name: CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install API dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: api
+      - name: Unit tests (no network calls)
+        run: npm test
+        working-directory: api
+      - name: PWA scripts parse
+        run: node --check web/app.js && node --check web/sw.js
+      - name: Bicep builds
+        run: az bicep build --file infra/main.bicep --stdout > /dev/null
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # lets the job request the OIDC token for azure/login
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install production dependencies
+        run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: api
+      - name: Sign in to Azure (OpenID Connect, no stored secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Fetch the deployment token
+        id: swa
+        run: |
+          token=$(az staticwebapp secrets list --name "${{ vars.STATIC_WEB_APP_NAME }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Deploy web/ and api/
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: web
+          api_location: api
+          skip_app_build: true
+          skip_api_build: true # node_modules installed above, so the deploy uploads exactly what was tested

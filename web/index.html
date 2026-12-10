@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Receipts" />
+    <meta name="description" content="Scan receipts with your phone camera and track spending." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <title>Receipts</title>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icons/icon.svg" alt="" width="28" height="28" />
+        <h1>Receipts</h1>
+      </div>
+      <div id="account" class="account" hidden>
+        <span id="who"></span>
+        <a href="/.auth/logout?post_logout_redirect_uri=/">Sign out</a>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-loading" class="center muted">Loading…</section>
+
+      <section id="view-signin" class="welcome" hidden>
+        <img src="/icons/icon.svg" alt="" width="88" height="88" />
+        <h2>Snap a receipt, get the numbers</h2>
+        <p class="muted">
+          Photos are read by Azure AI Document Intelligence. Personal data in the text is redacted before anything
+          is stored.
+        </p>
+        <a class="btn primary wide" href="/.auth/login/github?post_login_redirect_uri=/">Sign in with GitHub</a>
+        <a class="btn secondary wide" href="/.auth/login/aad?post_login_redirect_uri=/">Sign in with Microsoft</a>
+      </section>
+
+      <section id="view-denied" class="welcome" hidden>
+        <h2>Almost there</h2>
+        <p>
+          You're signed in as <b id="denied-user"></b>, but that login isn't on this app's allowed list yet.
+          Run these in the project folder:
+        </p>
+        <pre class="code" id="denied-cmd"></pre>
+        <p class="muted small">The allowed list stops strangers from using up your free monthly AI allowance.</p>
+      </section>
+
+      <section id="view-error" class="welcome" hidden>
+        <h2>Something went wrong</h2>
+        <p id="error-text" class="muted"></p>
+        <button class="btn secondary" id="retry">Try again</button>
+      </section>
+
+      <section id="view-app" hidden>
+        <div id="summary" class="card summary"></div>
+        <div id="status" class="status" role="status" hidden></div>
+        <div class="list-head">
+          <h2>History</h2>
+          <div class="head-actions">
+            <button class="link" id="accuracy-open" type="button">AI accuracy</button>
+            <button class="link" id="export" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div id="list"></div>
+        <p id="empty" class="empty muted" hidden>No receipts yet. Tap <b>Scan receipt</b> to add your first one.</p>
+      </section>
+    </main>
+
+    <nav class="actions" id="actions" hidden>
+      <button class="btn secondary" id="ask" type="button">Ask</button>
+      <label class="btn secondary">
+        Upload
+        <input class="visually-hidden" type="file" accept="image/*" id="pick" />
+      </label>
+      <label class="btn primary grow">
+        Scan receipt
+        <input class="visually-hidden" type="file" accept="image/*" capture="environment" id="camera" />
+      </label>
+    </nav>
+
+    <dialog id="chat" aria-label="Ask your receipts"></dialog>
+    <dialog id="accuracy" aria-label="Document Intelligence accuracy"></dialog>
+    <dialog id="detail" aria-label="Receipt details"></dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>

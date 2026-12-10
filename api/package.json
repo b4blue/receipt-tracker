@@ -1,0 +1,20 @@
+{
+  "name": "receipt-tracker-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Managed Azure Functions API for the Receipt Tracker Static Web App",
+  "main": "src/functions/*.js",
+  "scripts": {
+    "start": "func start",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.2.0",
+    "@azure/functions": "^4.6.0",
+    "@azure/storage-blob": "^12.26.0",
+    "zxing-wasm": "^3.1.8"
+  }
+}

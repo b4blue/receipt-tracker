@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: receipt-tracker
+
+# `azd up` provisions infra/ (Bicep), then this hook deploys the PWA and the
+# managed Functions API to the Static Web App with the SWA CLI.
+# (azd's own staticwebapp deploy does not upload a managed API folder.)
+hooks:
+  postprovision:
+    shell: sh
+    run: ./scripts/deploy.sh
+    interactive: true
+    continueOnError: false

@@ -1,0 +1,5 @@
+node_modules/
+.azure/
+api/local.settings.json
+.DS_Store
+*.log

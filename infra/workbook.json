@@ -1,0 +1,135 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Receipt Tracker: AI calls\nEvery call to an Azure AI service writes an `ai-call` line and every API request an `ai-request` summary (see `api/src/lib/telemetry.js`). **Cost** is real pay-per-token spend on Azure OpenAI; **paid-tier** is what the free-tier calls would cost on the paid tiers, at list prices."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "6f1c1a52-0d0c-4b0e-9a57-1f0c1c7f2a01",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 604800000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "traces\n| where message startswith \"ai-call \"\n| extend d = parse_json(substring(message, 8))\n| summarize calls = count(), failures = countif(tostring(d.status) != \"ok\"), p50_ms = percentile(toint(d.ms), 50), p95_ms = percentile(toint(d.ms), 95), cost_usd = round(sum(todouble(d.costUsd)), 4), paid_tier_usd = round(sum(todouble(d.paidTierUsd)), 4) by service = tostring(d.service), operation = tostring(d.operation)\n| order by calls desc",
+        "size": 0,
+        "title": "AI calls by service",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "name": "AI calls by service"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "traces\n| where message startswith \"ai-call \"\n| extend d = parse_json(substring(message, 8))\n| summarize p95_ms = percentile(toint(d.ms), 95) by service = tostring(d.service), bin(timestamp, 1h)\n| render timechart",
+        "size": 0,
+        "title": "p95 latency by service",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "name": "p95 latency by service"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "traces\n| where message startswith \"ai-request \"\n| extend d = parse_json(substring(message, 11))\n| summarize requests = count(), avg_cost_usd = round(avg(todouble(d.costUsd)), 5), avg_paid_tier_usd = round(avg(todouble(d.paidTierUsd)), 5), avg_ms = round(avg(toint(d.ms))), avg_ai_ms = round(avg(toint(d.aiMs))), failed_calls = sum(toint(d.failures)) by request = tostring(d.request)\n| order by requests desc",
+        "size": 0,
+        "title": "Cost per request type (a scan is \"receipts POST\")",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "name": "Cost per request type (a scan is \"receipts POST\")"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "traces\n| where message startswith \"ai-call \"\n| extend d = parse_json(substring(message, 8))\n| where tostring(d.service) == \"Azure OpenAI\"\n| summarize input_tokens = sum(toint(d.inputTokens)), cached_tokens = sum(toint(d.cachedTokens)), output_tokens = sum(toint(d.outputTokens)), cost_usd = round(sum(todouble(d.costUsd)), 4) by day = bin(timestamp, 1d)\n| order by day desc",
+        "size": 0,
+        "title": "Azure OpenAI tokens and cost per day",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "name": "Azure OpenAI tokens and cost per day"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let allowance = datatable(meter: string, unit: string, free_per_month: real) [\n  \"Document Intelligence\", \"pages\", 500,\n  \"Language\", \"characters (1,000 per record)\", 5000000,\n  \"Translator\", \"characters\", 2000000,\n  \"Vision\", \"transactions\", 5000,\n  \"Content Safety\", \"calls (records)\", 5000,\n  \"Speech: speech to text\", \"audio seconds\", 18000,\n  \"Speech: text to speech\", \"characters\", 500000\n];\ntraces\n| where timestamp >= startofmonth(now())\n| where message startswith \"ai-call \"\n| extend d = parse_json(substring(message, 8))\n| extend service = tostring(d.service), operation = tostring(d.operation)\n| extend meter = iff(service == \"Speech\", strcat(\"Speech: \", operation), service)\n| extend used = case(service == \"Document Intelligence\", todouble(d.pages), service == \"Vision\", todouble(d.transactions), service == \"Content Safety\", 1.0, operation == \"speech to text\", todouble(d.audioSeconds), todouble(d.characters))\n| summarize used = sum(used) by meter\n| join kind=rightouter allowance on meter\n| project meter = meter1, unit, used = coalesce(used, 0.0), free_per_month, percent_used = round(100.0 * coalesce(used, 0.0) / free_per_month, 1)\n| order by percent_used desc",
+        "size": 0,
+        "title": "Free-tier use this month",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "name": "Free-tier use this month"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "traces\n| where message startswith \"ai-call \"\n| extend d = parse_json(substring(message, 8))\n| where tostring(d.status) != \"ok\"\n| project timestamp, service = tostring(d.service), operation = tostring(d.operation), status = tostring(d.status), ms = toint(d.ms), request = tostring(d.request)\n| order by timestamp desc\n| take 50",
+        "size": 0,
+        "title": "Failed AI calls",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "timeContextFromParameter": "TimeRange"
+      },
+      "name": "Failed AI calls"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

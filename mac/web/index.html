@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Local files only: the page can't reach any server. Receipts arrive from the Swift side. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
+  <title>Receipt Stats</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Receipt Stats</h1>
+      <p class="sub">Your scanned receipts, counted on this Mac. No AI, read-only.</p>
+    </div>
+    <div class="sync">
+      <span id="sync-status" class="muted"></span>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+  <div id="banner" class="banner" hidden></div>
+  <nav class="filters" aria-label="Filters">
+    <div id="currency" class="seg" role="radiogroup" aria-label="Currency"></div>
+    <label class="month">Period <select id="month"></select></label>
+  </nav>
+  <main id="main"></main>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+  <script src="stats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

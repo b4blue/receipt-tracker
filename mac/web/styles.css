@@ -1,0 +1,121 @@
+/* Receipt Stats. Chart colours follow the dataviz reference palette: one blue for magnitude
+   (every chart here shows a single series), text in text inks, recessive grid. */
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --line: #e4e4e0;
+  --grid: #ececea;
+  --text: #191919;
+  --text-2: #666666;
+  --series: #257de0;
+  --series-soft: #cce3fd;
+  --accent: #1b64be;
+  --good: #008a17;
+  --bad: #c62828;
+  --radius: 12px;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111;
+    --surface: #191919;
+    --line: #2c2c2c;
+    --grid: #262626;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --series: #338ced;
+    --series-soft: #1757ac;
+    --accent: #6aabf1;
+    --good: #0aac23;
+    --bad: #eb6263;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 28px 40px; -webkit-user-select: text; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 12px; }
+.sub, .muted, .note { color: var(--text-2); }
+.sub { margin: 2px 0 0; }
+.note { font-size: 12.5px; margin: 10px 0 0; }
+button, select {
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--text-2); }
+button:disabled { opacity: 0.6; cursor: progress; }
+button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.sync { display: flex; align-items: center; gap: 12px; }
+.banner { margin: 16px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.banner.error { border-color: var(--bad); }
+.banner code { font-size: 12.5px; }
+
+.filters { display: flex; align-items: center; gap: 16px; margin: 18px 0; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; border-radius: 0; padding: 6px 14px; background: transparent; }
+.seg button[aria-checked="true"] { background: var(--series); color: #fff; }
+.month { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.kpi .label { color: var(--text-2); font-size: 12.5px; }
+.kpi .value { font-size: 24px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kpi .detail { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+.up { color: var(--bad); }
+.down { color: var(--good); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid2 .card { margin-bottom: 0; }
+.grid2 + .grid2, .grid2 + .card { margin-top: 12px; }
+
+/* Column chart (monthly trend) */
+.trend svg { width: 100%; height: 220px; display: block; overflow: visible; }
+.trend .gridline { stroke: var(--grid); stroke-width: 1; }
+.trend .axis { fill: var(--text-2); font-size: 11.5px; }
+.trend .col { fill: var(--series); }
+.trend .col.dim { opacity: 0.35; }
+.trend .hit { fill: transparent; cursor: default; }
+.trend .col.hover { fill: var(--accent); opacity: 1; }
+.trend .val { fill: var(--text); font-size: 11.5px; font-weight: 600; }
+
+/* Horizontal bars */
+.bars { display: grid; grid-template-columns: minmax(150px, 40%) 1fr auto; gap: 8px 12px; align-items: center; }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars .track { height: 14px; position: relative; }
+.bars .fill { height: 14px; background: var(--series); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .row:hover .fill, .bars .fill.hover { background: var(--accent); }
+.bars .amount { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bars .row { display: contents; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--text-2); font-size: 12.5px; padding: 0 8px 6px 0; border-bottom: 1px solid var(--line); }
+td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.num, th.num { text-align: right; padding-right: 0; }
+td.num + td.num, th.num + th.num { padding-left: 16px; }
+td.num { white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.receipts tbody tr.receipt { cursor: pointer; }
+.receipts tbody tr.receipt:hover td { background: color-mix(in srgb, var(--series) 6%, transparent); }
+.receipts tr.items td { background: var(--bg); color: var(--text-2); font-size: 13px; }
+.receipts tr.items ul { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 24px; }
+.receipts tr.items li { display: flex; justify-content: space-between; gap: 12px; break-inside: avoid; padding: 2px 0; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.empty { color: var(--text-2); padding: 24px 0; text-align: center; }
+
+.tip {
+  position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tip b { display: block; font-weight: 600; }
+
+@media (max-width: 860px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .grid2 { grid-template-columns: 1fr; }
+  .grid2 .card + .card { margin-top: 12px; }
+}

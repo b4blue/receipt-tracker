@@ -172,6 +172,33 @@ the biggest receipt) and Azure OpenAI only words them, with a strict JSON schema
 The prompt forbids any arithmetic, so the model has nothing to get wrong; tests check the facts, not the prose.
 Counts toward the daily AI limit. Code: `api/src/lib/insights.js`.
 
+## Receipt Stats: a Mac app with no AI
+
+`mac/` is a small macOS app that only shows statistics: spending per month, by store type and by
+product category, top stores and products, the change from the month before, and every receipt with
+its lines. It calls no AI and no other service. It reads the receipts straight from Cosmos DB with the
+account's **read-only key**, which can't change or delete anything, and does all the sums on the Mac
+(`mac/web/stats.js`, the same totals the monthly summary is built from).
+
+| | |
+|---|---|
+| Data | Cosmos DB REST feed (`GET …/docs`, HMAC-signed), paged; one request per refresh, on launch and with Refresh or Cmd+R |
+| Key | read-only key in the macOS Keychain, never in the repo or on disk in plain text |
+| Kept on disk | `~/Library/Application Support/Receipt Stats/receipts.json`, only the fields the stats use (no receipt text, no image paths), so it opens offline |
+| Page | a WKWebView with a strict CSP; it can load only its own bundled files |
+| Build | `swiftc` from the Command Line Tools, no Xcode |
+
+```bash
+az login
+sh mac/build.sh --install   # builds "Receipt Stats.app" into ~/Applications
+sh mac/setup.sh             # read-only key into the Keychain, account address into the app's config
+```
+
+It counts every receipt in the database, from all signed-in users. Currencies are never added together:
+with more than one, a switch picks which to show. The app is signed ad hoc, so after a rebuild macOS may
+ask once whether it may read its Keychain item: choose Always Allow. To try the page in a browser without
+the app, serve `mac/web` (it shows made-up sample data, labelled as such). Tests: `node --test mac/test/*.test.js`.
+
 ## Measuring Document Intelligence accuracy
 
 Every Serbian fiscal receipt is its own answer key: its QR code links to the Tax Administration's copy, with
@@ -350,6 +377,7 @@ api/         Azure Functions v4 (Node 22), every Azure service over REST
   src/lib/        one module per service, plus telemetry, assistant, items, insights, evaluation
   test/           node --test, no network
 web/         PWA: no build step, strict CSP, service worker, manifest, icons
+mac/         Receipt Stats: macOS stats app (Swift shell + web/stats.js), build.sh, setup.sh, no AI
 scripts/     deploy.sh (azd postprovision hook), local-settings.sh, reindex.sh, enrich.sh, setup-github-oidc.sh
 docs/adr/    architecture decision records
 .github/     CI and deploy workflow

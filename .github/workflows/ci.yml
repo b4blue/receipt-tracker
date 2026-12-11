@@ -42,6 +42,8 @@ jobs:
         working-directory: api
       - name: PWA scripts parse
         run: node --check web/app.js && node --check web/sw.js
+      - name: Mac stats app (statistics tests, scripts parse)
+        run: node --test mac/test/*.test.js && node --check mac/web/app.js
       - name: Bicep builds
         run: az bicep build --file infra/main.bicep --stdout > /dev/null
 

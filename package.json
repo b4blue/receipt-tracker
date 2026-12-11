@@ -5,7 +5,7 @@
   "description": "Receipt scanner PWA on Azure free tiers: Static Web Apps, Functions, Document Intelligence, Language PII, Cosmos DB, Blob Storage",
   "scripts": {
     "dev": "sh scripts/dev.sh",
-    "test": "npm --prefix api test",
+    "test": "npm --prefix api test && node --test mac/test/*.test.js",
     "deploy": "sh scripts/deploy.sh",
     "settings": "sh scripts/local-settings.sh",
     "reindex": "sh scripts/reindex.sh",
